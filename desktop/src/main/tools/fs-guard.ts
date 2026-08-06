@@ -1,5 +1,5 @@
 import { realpathSync } from "node:fs";
-import { isAbsolute, resolve, sep } from "node:path";
+import { isAbsolute, resolve } from "node:path";
 import { homedir } from "node:os";
 
 /**
@@ -16,12 +16,20 @@ import { homedir } from "node:os";
  * level by approval rather than by path.
  */
 
+/**
+ * Written with backslashes because every path is normalised to backslashes
+ * before matching — that is what stops a forward-slash path walking straight
+ * past the list, and it means one table covers all three platforms.
+ */
 const DENY_SEGMENTS = [
+  // cross-platform dotfile stores
   "\\.ssh",
   "\\.aws",
   "\\.gnupg",
   "\\.kube",
   "\\.docker\\config",
+
+  // Windows
   "appdata\\roaming\\microsoft\\credentials",
   "appdata\\local\\microsoft\\credentials",
   "appdata\\local\\google\\chrome\\user data\\default\\login data",
@@ -29,6 +37,23 @@ const DENY_SEGMENTS = [
   "appdata\\local\\microsoft\\edge\\user data\\default\\login data",
   "appdata\\roaming\\mozilla\\firefox\\profiles",
   "\\windows\\system32\\config",
+
+  // macOS — the keychain is the whole ballgame, and the browser stores sit
+  // under Application Support rather than AppData
+  "\\library\\keychains",
+  "\\library\\cookies",
+  "\\library\\application support\\google\\chrome\\default\\login data",
+  "\\library\\application support\\google\\chrome\\default\\cookies",
+  "\\library\\application support\\firefox\\profiles",
+  "\\private\\etc\\master.passwd",
+
+  // Linux
+  "\\.mozilla\\firefox",
+  "\\.config\\google-chrome\\default\\login data",
+  "\\.config\\google-chrome\\default\\cookies",
+  "\\.local\\share\\keyrings",
+  "\\.gnome2\\keyrings",
+  "\\etc\\shadow",
 ];
 
 const DENY_FILENAMES = [
@@ -43,6 +68,11 @@ const DENY_FILENAMES = [
   "sam",
   "security",
   "ntds.dit",
+  // macOS keychain files, wherever someone has copied them to
+  "login.keychain-db",
+  "login.keychain",
+  // Linux
+  "shadow",
 ];
 
 /** Nexora's own key store — the agents must never read their way to it. */
@@ -66,6 +96,17 @@ function realOrSelf(p: string): string {
 }
 
 /**
+ * True when `seg` appears as a whole path component, not merely as a
+ * substring. A plain `includes` would refuse a folder called
+ * `.sshconfig-notes` because it starts with `.ssh`, and being unable to open
+ * your own notes is the kind of false positive that makes people turn a
+ * safeguard off.
+ */
+function containsSegment(path: string, seg: string): boolean {
+  return path.includes(`${seg}\\`) || path.endsWith(seg);
+}
+
+/**
  * Resolves a model-supplied path to an absolute one, refusing only credential
  * stores. `base` is used to resolve relative paths — it is a convenience
  * anchor, not a boundary.
@@ -85,14 +126,17 @@ export function resolvePath(input: string, base: string): string {
   // Normalise separators so a forward-slash path can't slip past the list.
   const normalised = lower.replace(/\//g, "\\");
 
-  if (DENY_SEGMENTS.some((seg) => normalised.includes(seg))) {
+  if (DENY_SEGMENTS.some((seg) => containsSegment(normalised, seg))) {
     throw new PathDenied(
       "That location holds credentials and is permanently off limits, even with full access enabled.",
     );
   }
 
-  const base_ = normalised.split(sep).pop() ?? "";
-  if (DENY_FILENAMES.includes(base_) || SELF_PROTECTED.includes(base_)) {
+  // Split on a backslash, not path.sep — `normalised` has already had every
+  // forward slash rewritten, so on macOS and Linux splitting on sep would
+  // return the whole path and the filename check would never fire at all.
+  const name = normalised.split("\\").pop() ?? "";
+  if (DENY_FILENAMES.includes(name) || SELF_PROTECTED.includes(name)) {
     throw new PathDenied(
       "That file holds credentials and is permanently off limits, even with full access enabled.",
     );

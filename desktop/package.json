@@ -1,7 +1,10 @@
 {
   "name": "nexora-desktop",
   "version": "0.1.0",
-  "description": "Nexora — a living AI workspace for Windows",
+  "description": "Nexora — a living AI workspace for Windows and macOS",
+  "author": "Syed Shaban <hello@nexora.ai>",
+  "homepage": "https://github.com/SyedShabanDeve/nexora",
+  "license": "MIT",
   "main": "./out/main/index.js",
   "private": true,
   "scripts": {
@@ -61,7 +64,6 @@
       "category": "public.app-category.productivity",
       "icon": "build/icon.png",
       "darkModeSupport": true,
-      "_comment": "Built unsigned — an Apple Developer certificate is a paid, identity-verified purchase we do not have. macOS quarantines unsigned downloads, so the DMG ships with the xattr command users need. See RELEASING.md.",
       "identity": null,
       "hardenedRuntime": false,
       "extendInfo": {
@@ -83,6 +85,7 @@
     "compression": "maximum",
     "npmRebuild": false
   },
+  "_comment_build_mac": "mac.identity is null because we have no Apple Developer certificate — it is a paid, identity-verified purchase. macOS then quarantines the download, so every release documents the `xattr -cr` command. Note that electron-builder validates the `build` object strictly: an unknown key anywhere inside it fails the whole build, which is why this note lives out here.",
   "_comment_dependencies": "Only packages the MAIN process requires at runtime belong here — electron-builder ships all of `dependencies` into the installer verbatim. Everything the renderer uses (React, motion, icons) is bundled by Vite and must stay in devDependencies, or it doubles the download for nothing.",
   "dependencies": {
     "@anthropic-ai/sdk": "^0.115.0",
