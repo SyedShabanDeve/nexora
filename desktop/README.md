@@ -67,7 +67,7 @@ cd node_modules/electron && node install.js
 | `npm run dev` | Dev server with HMR for the renderer, live rebuild for main/preload |
 | `npm run typecheck` | Typechecks main+preload and renderer separately |
 | `npm run build` | Typecheck, then bundle all three targets into `out/` |
-| `npm test` | 84 unit tests over the path guard, routing, tool-call recovery, the session store and the platform layer |
+| `npm test` | 94 unit tests over the path guard, routing, tool-call recovery, the session store and the platform layer |
 | `npm run package` | Build, then produce the Windows installer + portable exe |
 | `npm run package:mac` | Same for macOS — needs an actual Mac, or let CI do it |
 

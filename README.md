@@ -60,7 +60,7 @@ encrypted with your OS account via Electron `safeStorage` and never leave the
 main process.
 
 ```sh
-cd desktop && npm test        # 84 unit tests, main process
+cd desktop && npm test        # 94 unit tests, main process
 cd desktop && npm run typecheck
 ```
 

@@ -18,10 +18,20 @@ on:
       - "v*"
   workflow_dispatch:
     inputs:
+      tag:
+        description: "Existing tag to build, e.g. v0.1.0. Leave empty to build the default branch."
+        type: string
+        default: ""
       publish:
         description: "Attach the builds to a GitHub Release"
         type: boolean
         default: false
+
+# Deleting and re-pushing a tag does not reliably re-trigger the push event,
+# which is why the dispatch form takes a tag: it makes a failed release
+# re-runnable without inventing a new version number.
+env:
+  BUILD_REF: ${{ inputs.tag || github.ref }}
 
 permissions:
   contents: write
@@ -54,6 +64,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
 
       - uses: actions/setup-node@v4
         with:
@@ -63,9 +75,14 @@ jobs:
 
       - run: npm ci
 
-      # Never ship a build that doesn't pass its own tests.
-      - name: Typecheck and test
-        run: npm run typecheck && npm test
+      # Never ship a build that doesn't pass its own tests. Split in two
+      # because the Windows runner defaults to PowerShell, where `&&` between
+      # two commands is a parser error rather than a chain.
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
 
       - name: Build renderer and main
         run: npx electron-vite build
@@ -93,14 +110,17 @@ jobs:
             else
               shasum -a 256 "$f"
             fi
-          done | tee SHA256SUMS.txt
+          # Named per platform: the download step merges both jobs' artifacts
+          # into one folder, and two files called SHA256SUMS.txt would mean
+          # one silently overwriting the other.
+          done | tee "SHA256SUMS-${{ matrix.name }}.txt"
 
       - uses: actions/upload-artifact@v4
         with:
           name: nexora-${{ matrix.name }}
           path: |
             ${{ matrix.artifacts }}
-            desktop/release/SHA256SUMS.txt
+            desktop/release/SHA256SUMS-${{ matrix.name }}.txt
           if-no-files-found: error
           retention-days: 14
 
@@ -118,8 +138,15 @@ jobs:
       - name: List what we're publishing
         run: ls -lh artifacts
 
+      # One file for people to verify against, rather than one per platform.
+      - name: Combine the checksums
+        run: cat artifacts/SHA256SUMS-*.txt > artifacts/SHA256SUMS.txt && cat artifacts/SHA256SUMS.txt
+
       - uses: softprops/action-gh-release@v2
         with:
+          # On a tag push this is the tag itself; on a manual run it's
+          # whatever tag was asked for.
+          tag_name: ${{ inputs.tag || github.ref_name }}
           files: |
             artifacts/*.exe
             artifacts/*.dmg
@@ -127,7 +154,7 @@ jobs:
           draft: true
           generate_release_notes: true
           body: |
-            ## Nexora ${{ github.ref_name }}
+            ## Nexora ${{ inputs.tag || github.ref_name }}
 
             **Windows** — download `Nexora-Setup-*.exe` and run it.
             SmartScreen will warn that the publisher is unknown, because the
