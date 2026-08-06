@@ -33,7 +33,7 @@ export const AGENTS: Agent[] = [
     id: "aria",
     name: "Aria",
     role: "Research",
-    spec: "Reads the web, compares sources, and hands back a decision — not ten tabs.",
+    spec: "Reads your documents, compares them, and hands back an answer — not ten open tabs.",
     hue: "#45d9f8",
     desk: { x: 24, y: 30 },
     status: "Comparing 6 vendor docs",
@@ -60,7 +60,7 @@ export const AGENTS: Agent[] = [
     id: "orion",
     name: "Orion",
     role: "Operations",
-    spec: "Drives the desktop itself — apps, windows, settings, schedules. The hands of the system.",
+    spec: "Drives the desktop itself — opens apps and folders, runs commands, reports on the machine.",
     hue: "#ffc46b",
     desk: { x: 70, y: 68 },
     status: "Opening Photoshop",
@@ -92,19 +92,19 @@ export const FEATURES = [
   },
   {
     title: "Hands on the desktop",
-    body: "Opens apps, moves windows, renames folders, fills forms, exports reports. Real actions, not chat about actions.",
+    body: "Opens apps and folders, writes and edits files, renames in bulk, runs commands. Real actions, not chat about actions — and each one asks you first.",
     icon: "cursor",
     span: "lg:col-span-2",
   },
   {
     title: "Memory that persists",
-    body: "It remembers your projects, preferences and people across sessions — and you can read, edit or wipe that memory anytime.",
+    body: "Close the app and reopen it — the conversation is still there. Every agent picks up where it left off, and one button wipes the lot.",
     icon: "brain",
     span: "lg:col-span-2",
   },
   {
-    title: "Urdu, Hindi & English",
-    body: "Speaks and understands all three, mid-sentence code-switching included. Bolo jaise aap bolte ho.",
+    title: "Urdu & English",
+    body: "Pick your language and a male or female voice. The Urdu sounds Urdu, not English with an accent. Bolo jaise aap bolte ho.",
     icon: "globe",
     span: "",
   },
@@ -115,11 +115,11 @@ export const FEATURES = [
 /* ------------------------------------------------------------------ */
 
 export const TASK_FEED = [
-  { agent: "Aria", hue: "#45d9f8", text: "Pulled Q3 pricing from 4 competitor sites", state: "done", time: "0:12" },
+  { agent: "Aria", hue: "#45d9f8", text: "Read 4 vendor PDFs, pulled out the pricing", state: "done", time: "0:12" },
   { agent: "Vera", hue: "#5df2c0", text: "Renamed 312 invoices → YYYY-MM-vendor.pdf", state: "done", time: "0:31" },
   { agent: "Kai", hue: "#9c8dff", text: "Patched the export script, tests passing", state: "run", time: "1:04" },
-  { agent: "Orion", hue: "#ffc46b", text: "Scheduled the backup for 2:00 AM nightly", state: "run", time: "1:19" },
-  { agent: "Aria", hue: "#45d9f8", text: "Drafting the summary for your 4 PM call", state: "queue", time: "—" },
+  { agent: "Orion", hue: "#ffc46b", text: "Copied the project folder to the backup drive", state: "run", time: "1:19" },
+  { agent: "Aria", hue: "#45d9f8", text: "Drafting a summary of the meeting notes", state: "queue", time: "—" },
   { agent: "Vera", hue: "#5df2c0", text: "Archiving last year's project folder", state: "queue", time: "—" },
 ] as const;
 
@@ -166,7 +166,7 @@ export const OFFER = {
     "Gemini's free tier and local Ollama both cost nothing",
     "Every Gen 1 update included",
     "Files and history stay on your machine",
-    "Windows 10 & 11",
+    "Windows 10 & 11 · macOS 12+",
   ],
   bestFor: ["Solo builders", "Sci-fi lovers", "Power users"],
   cta: "Download free",
@@ -179,11 +179,15 @@ export const OFFER = {
 export const FAQ = [
   {
     q: "What exactly is Nexora?",
-    a: "A desktop application for Windows that replaces the flat, silent computer experience with a living one. You get a voice assistant that holds real conversation, a visual system core that shows what the AI is thinking, and four resident agents that carry out multi-step work on your actual machine.",
+    a: "A desktop application for Windows and macOS that replaces the flat, silent computer experience with a living one. You get a voice assistant that holds real conversation, a visual system core that shows what the AI is thinking, and four resident agents that carry out multi-step work on your actual machine.",
   },
   {
     q: "What can it actually do on my PC?",
-    a: "Open and control apps, organise and rename files in bulk, read documents and answer questions about them, write and run scripts, research the web and hand back a summary, schedule recurring jobs, and hold everything in a memory it carries between sessions. You watch it happen on screen — nothing is a black box.",
+    a: "Read any file or folder on the machine, search across them, write and edit files, rename and move things in bulk, create and delete folders, open apps and documents, and run shell commands. It remembers all of it between sessions. Everything that changes your machine shows you exactly what it wants to do and waits for you to say yes. You watch it happen on screen — nothing is a black box.",
+  },
+  {
+    q: "What can't it do yet?",
+    a: "It has no web access — it reads what's on your disk, not what's on the internet. It can't schedule jobs to run later, control other windows, or click around inside apps. And it isn't code-signed yet, so Windows and macOS both warn you the first time you run it. Those are the honest gaps; everything on this page it does today.",
   },
   {
     q: "What does it cost?",
@@ -198,15 +202,19 @@ export const FAQ = [
     a: "For the cloud options, yes — and that's deliberate. You connect your own account, so you control the model, the spend and the data path. We never sit between you and the model and never mark up your usage. With Ollama you need no key at all. Setup is a guided one-screen step on first launch.",
   },
   {
+    q: "Is it safe to give it my whole machine?",
+    a: "Reading is free — it can look anywhere except credential stores like your SSH keys, browser passwords and system hives, which are refused outright and can't be unlocked. Anything that changes the machine — writing, deleting, moving, launching, running a command — stops and shows you the exact path or command before it happens. Nothing runs unless you press allow. That gate exists because everything an agent reads is untrusted input: a document can try to talk it into something you didn't ask for.",
+  },
+  {
     q: "What's the catch?",
-    a: "There isn't one hiding in the pricing, but there is one worth knowing: this first release is read-only. Nexora can read the folder you point it at, and nothing else — it cannot edit, delete, move or run anything yet. Write access and desktop automation come next, behind a per-action approval prompt.",
+    a: "It isn't hiding in the pricing. The real ones: the builds aren't code-signed, so Windows SmartScreen and macOS Gatekeeper both complain the first time. There's no web access. And if you run it on a small local model through Ollama, it will sometimes get confused on multi-step work — that's the model, not the app, and a cloud provider fixes it instantly.",
   },
   {
     q: "What are the system requirements?",
-    a: "Windows 10 (build 19045+) or Windows 11, a 64-bit CPU, 8 GB RAM minimum with 16 GB recommended, 4 GB free disk space, and a stable internet connection for model calls. A dedicated GPU is optional and only improves interface smoothness, not capability. macOS is in development.",
+    a: "Windows 10 (build 19045+), Windows 11, or macOS 12+, a 64-bit CPU, 8 GB RAM minimum with 16 GB recommended, 500 MB of disk space, and an internet connection for cloud providers — Ollama needs none. A dedicated GPU is optional and only helps if you run models locally.",
   },
   {
     q: "What support is there?",
-    a: "Email and WhatsApp go straight to the team, and there's a written setup guide. Most questions get an answer the same day. Since nobody is paying us, that's a promise about effort rather than a service level — but it's one we've kept so far.",
+    a: "Email, and the source on GitHub — issues and pull requests welcome. This is a free project built by one person, so treat that as a promise about effort rather than a service level.",
   },
 ] as const;

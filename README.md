@@ -1,6 +1,6 @@
 # Nexora
 
-A desktop application that turns a Windows PC into a workspace you talk to.
+A desktop application that turns your PC into a workspace you talk to.
 Four AI agents share one machine — they read your files, run your commands, and
 report back out loud. Free, with no account and no licence key.
 
@@ -55,11 +55,17 @@ npm install && npm run dev
 cd desktop && npm install && npm run dev
 ```
 
-On first launch the app asks for a provider key and a working folder. Keys are
-encrypted with your Windows account via Electron `safeStorage` and never leave
-the main process.
+On first launch the app asks for a provider key and a starting folder. Keys are
+encrypted with your OS account via Electron `safeStorage` and never leave the
+main process.
 
-Building installers: see [DEPLOY.md](DEPLOY.md).
+```sh
+cd desktop && npm test        # 84 unit tests, main process
+cd desktop && npm run typecheck
+```
+
+Building installers: see [RELEASING.md](RELEASING.md). Deploying the site: see
+[DEPLOY.md](DEPLOY.md).
 
 ---
 
@@ -121,16 +127,22 @@ rather than reckless.
 
 Being straight about this rather than shipping a list of checkmarks:
 
-- **Not battle-tested.** It launches, typechecks and builds cleanly, but has
-  not been through sustained real use. Expect rough edges.
-- **No memory across sessions.** Conversations are lost when the app closes.
-- **Installers are unsigned**, so Windows SmartScreen warns on first run. A
-  portable build is provided because that warning costs installs.
-- **No scheduling or automation** yet.
-- **Windows only.** macOS is not started.
+- **Not battle-tested.** It launches, typechecks, passes its tests and builds
+  cleanly, but has not been through sustained real use. Expect rough edges.
+- **Builds are unsigned.** Windows SmartScreen warns on first run; macOS
+  quarantines the app until you run `xattr -cr /Applications/Nexora.app`. A
+  certificate is a paid, identity-verified purchase, and there isn't one yet.
+- **The macOS build has never been run on a Mac.** It is compiled by CI on a
+  macOS runner and the platform-specific code paths are unit-tested, but no
+  human has opened it. Treat it as a beta.
+- **No web access.** Agents read what's on your disk, not the internet.
+- **No scheduling.** Nothing runs on a timer or in the background.
 - **Local models are weak at tool use.** Ollama works but small models
   frequently write tool calls as prose; the adapter recovers from that, but
   cloud providers are markedly more reliable.
+- **No mobile app, and there won't be a standalone one.** The whole product is
+  control of the computer in front of you; an app that can't reach your PC has
+  nothing to do. See [RELEASING.md](RELEASING.md#about-mobile).
 
 ---
 

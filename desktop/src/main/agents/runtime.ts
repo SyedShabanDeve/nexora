@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
-import type { AgentId, RuntimeEvent, Settings, TaskItem } from "../../shared/types";
+import type { AgentId, ChatMessage, RuntimeEvent, Settings, TaskItem } from "../../shared/types";
 import type { ApprovalAsk } from "../tools";
 import { PERSONAS } from "./personas";
 import { route } from "./orchestrator";
 import { buildTools } from "../tools";
 import { ProviderError, createProvider, type Turn } from "../providers";
+import { clearSession, loadSession, saveSession } from "../store";
 
 type Emit = (event: RuntimeEvent) => void;
 
@@ -67,12 +68,36 @@ export class AgentRuntime {
   private slots = emptySlots();
   /** Approval prompts waiting on the user, keyed by request id. */
   private pending = new Map<string, (allowed: boolean) => void>();
+  /** What the user saw, kept so a restart can restore the chat panel. */
+  private transcript: ChatMessage[] = [];
 
   constructor(
     private emit: Emit,
     private getSettings: () => Settings,
     private getKey: (provider: Settings["provider"]) => string | null,
-  ) {}
+  ) {
+    // Pick up where the last session left off — both what the agents
+    // remember and what the user was looking at.
+    const saved = loadSession();
+    for (const id of AGENT_IDS) this.slots[id].history = saved.histories[id] ?? [];
+    this.transcript = saved.transcript;
+  }
+
+  /** The chat panel seeds itself from this on boot. */
+  getTranscript(): ChatMessage[] {
+    return this.transcript;
+  }
+
+  private persist() {
+    const histories = {} as Record<AgentId, Turn[]>;
+    for (const id of AGENT_IDS) histories[id] = this.slots[id].history;
+    saveSession(histories, this.transcript);
+  }
+
+  private record(message: ChatMessage) {
+    this.transcript.push(message);
+    this.persist();
+  }
 
   get isRunning() {
     return AGENT_IDS.some((id) => this.slots[id].running);
@@ -116,6 +141,8 @@ export class AgentRuntime {
   resetConversations() {
     this.cancel();
     this.slots = emptySlots();
+    this.transcript = [];
+    clearSession();
     for (const id of AGENT_IDS) {
       this.emit({ type: "agent:queue", agentId: id, depth: 0 });
       this.emit({ type: "agent:status", agentId: id, status: "idle" });
@@ -141,6 +168,10 @@ export class AgentRuntime {
   send(prompt: string, pinned?: AgentId): void {
     const agentId = route(prompt, pinned);
     const slot = this.slots[agentId];
+
+    // Recorded here rather than in the renderer so a prompt queued moments
+    // before a crash is still in the transcript on the way back up.
+    this.record({ id: randomUUID(), role: "user", text: prompt, createdAt: Date.now() });
 
     slot.queue.push(prompt);
     this.emit({ type: "agent:queue", agentId, depth: slot.queue.length });
@@ -207,6 +238,10 @@ export class AgentRuntime {
     history.push({ role: "user", text: prompt });
 
     let sawText = false;
+    // Mirrors exactly what streamed to the chat panel, so a restored
+    // transcript reads the same as the one the user was looking at.
+    let reply = "";
+    let thinking = "";
 
     try {
       const provider = createProvider(settings.provider, {
@@ -235,12 +270,23 @@ export class AgentRuntime {
               sawText = true;
               this.emit({ type: "agent:status", agentId, status: "reporting" });
             }
+            reply += delta;
             this.emit({ type: "message:delta", messageId, delta });
           },
           onThinking: (delta) => {
+            thinking += delta;
             this.emit({ type: "message:thinking", messageId, delta });
           },
         },
+      });
+
+      this.record({
+        id: messageId,
+        role: "agent",
+        agentId,
+        text: reply,
+        thinking: thinking || undefined,
+        createdAt: Date.now(),
       });
 
       this.emit({ type: "message:done", messageId });
@@ -254,8 +300,23 @@ export class AgentRuntime {
         history.pop();
       }
 
+      const message = describe(err);
+      // Whatever streamed before the failure is worth keeping — a half
+      // answer plus the reason it stopped beats a gap in the transcript.
+      if (reply) {
+        this.record({ id: messageId, role: "agent", agentId, text: reply, createdAt: Date.now() });
+      }
+      this.record({
+        id: randomUUID(),
+        role: "system",
+        agentId,
+        text: message,
+        createdAt: Date.now(),
+        error: true,
+      });
+
       this.emit({ type: "message:done", messageId });
-      this.emit({ type: "run:error", runId, agentId, message: describe(err) });
+      this.emit({ type: "run:error", runId, agentId, message });
     }
   }
 }

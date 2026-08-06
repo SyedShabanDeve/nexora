@@ -39,7 +39,7 @@ export default function FinalCta() {
                 }}
               >
                 <Download className="h-4 w-4" />
-                Download for Windows
+                Download free
               </Button>
             </Magnetic>
             <Magnetic className="inline-block w-full sm:w-auto">
@@ -58,7 +58,7 @@ export default function FinalCta() {
 
         <Reveal delay={0.3}>
           <p className="kicker mt-8 text-faint">
-            Windows 10 &amp; 11 · 4 GB free space · Bring your own AI key
+            Windows &amp; macOS · 500 MB free space · Bring your own AI key
           </p>
         </Reveal>
       </div>

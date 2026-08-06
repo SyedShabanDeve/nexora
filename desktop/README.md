@@ -1,7 +1,8 @@
 # Nexora Desktop — Gen 1
 
-A living AI workspace for Windows. Four resident agents share one Claude
-connection, each with its own persona, tool set, and conversation thread.
+A living AI workspace for Windows and macOS. Four resident agents share one
+model connection, each with its own persona, tool set, and conversation thread
+— and each thread survives closing the app.
 
 ## Run it
 
@@ -10,9 +11,9 @@ npm install
 npm run dev
 ```
 
-On first launch you pick an engine, supply its credential, and choose the folder
-the agents may read. Keys are encrypted with your Windows account via Electron
-`safeStorage` and never leave the main process.
+On first launch you pick an engine, supply its credential, and choose a starting
+folder. Keys are encrypted with your OS account via Electron `safeStorage` and
+never leave the main process.
 
 ### Engines
 
@@ -66,7 +67,9 @@ cd node_modules/electron && node install.js
 | `npm run dev` | Dev server with HMR for the renderer, live rebuild for main/preload |
 | `npm run typecheck` | Typechecks main+preload and renderer separately |
 | `npm run build` | Typecheck, then bundle all three targets into `out/` |
-| `npm run package` | Build, then produce a Windows installer via electron-builder |
+| `npm test` | 84 unit tests over the path guard, routing, tool-call recovery, the session store and the platform layer |
+| `npm run package` | Build, then produce the Windows installer + portable exe |
+| `npm run package:mac` | Same for macOS — needs an actual Mac, or let CI do it |
 
 ## Architecture
 
@@ -77,7 +80,8 @@ src/
   main/        Node. Owns the keys, the model connections, and all tool execution.
     agents/    personas (system prompts), orchestrator (routing), runtime (the loop)
     providers/ one adapter per backend behind a single Provider interface
-    tools/     read-only local tools + the path guard that confines them
+    tools/     filesystem + desktop tools, the path guard, the platform layer
+    store.ts   the session file: what each agent remembers, and what you saw
   preload/     the only bridge the renderer gets — no ipcRenderer, no node, no key
   renderer/    React UI. Receives streamed events, sends prompts. Nothing else.
 ```
@@ -108,28 +112,64 @@ containing one backend's tool calls can't be replayed into another's.
 
 | Agent | Role | Tools |
 |---|---|---|
-| Aria | Research | read, search, glob, list |
-| Kai | Engineering | read, search, glob, list |
-| Vera | Files & Memory | list, glob, read, search |
-| Orion | Operations | system info, list, read |
+| Aria | Research | read, search, glob, list · write · open |
+| Kai | Engineering | read, search, glob, list · write, edit, move, delete, mkdir · shell · open |
+| Vera | Files & Memory | read, search, glob, list · write, edit, move, delete, mkdir · open, launch |
+| Orion | Operations | system info · read, search, glob, list · mkdir · shell · open, launch |
 
 Each holds its own message history, so they remember their own threads
-independently.
+independently. Those threads are written to `session.json` in the app's user
+data folder after every turn and restored on launch — closing the app no longer
+wipes what the crew knows.
+
+## Voice
+
+Two engines. **Cloud** uses Gemini speech, which is natively multilingual —
+that's what makes the Urdu voice actually sound Urdu. **System** uses the
+voices installed on the machine: instant and offline, but only for languages
+the OS has. Windows ships `en-US` only unless you add a language pack, which is
+why Urdu through the system engine comes out as English with an accent.
+
+Live mode keeps the microphone open: it listens, detects when you stop talking,
+transcribes, answers aloud, then listens again. Talking over a reply stops it
+mid-sentence. Browser `MediaRecorder` produces WebM/Opus, which the speech APIs
+reject, so `useSpeech` decodes and re-encodes to 16 kHz mono WAV before sending.
+
+## Platform differences
+
+`main/tools/platform.ts` holds the only three things that genuinely differ per
+OS: how you start an application (`start` / `open -a` / bare exec), how you
+list disks (`wmic` / `df`), and what the file manager is called. Everything
+else goes through `node:fs` and is portable already.
+
+The macOS paths are unit-tested but have never run on a Mac — the build is
+produced by CI. Treat it as a beta.
 
 ## Security posture (Gen 1)
 
-Everything the model asks for is untrusted input. Two gates run on every path
-before any read:
+Everything the model asks for is untrusted input. The threat is not a careless
+user — it is prompt injection. An agent that reads a poisoned file can be
+talked into a destructive command, so two things are enforced regardless of
+settings:
 
-1. **Workspace containment** — the resolved *real* path (symlinks followed)
-   must sit inside the configured workspace root.
-2. **Sensitive-name denylist** — `.ssh`, `.aws`, `.env`, browser profile
-   stores, and similar are refused even when they are inside the workspace.
+1. **Credential stores are always refused.** SSH and cloud keys, browser
+   password and cookie databases, OS credential vaults, system hives, and the
+   app's own key files. Matching is case-insensitive and normalises slashes, so
+   `~/.SSH/id_rsa` and `C:/Users/x/.ssh/id_rsa` are both caught. There is no
+   setting that unlocks them, because no legitimate task needs them.
 
-This release is **read-only**: no writes, no deletes, no shell, no network from
-tools. Write and shell access are the next milestone and land behind a
-per-action approval gate — do not ship them without one, because a poisoned
-document is enough to turn an agent into a destructive command.
+2. **Every mutation asks first.** Write, edit, move, delete, create folder,
+   open, launch, shell — each pauses and shows the verbatim path or command.
+   The prompt defaults to deny and cannot be dismissed by clicking away.
+   Cancelling a run resolves any open prompt as denied, so an agent can never
+   sit wedged behind an approval nobody is looking at.
+
+Reads are otherwise unrestricted across the machine. The workspace root is an
+anchor for relative paths, not a boundary — that was a deliberate change once
+approval gating existed, because a fence that only stops reading buys very
+little and makes the app useless for the thing people actually want.
+
+`fs-guard.test.ts` covers the refusals, including the obvious bypasses.
 
 ## Models
 

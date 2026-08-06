@@ -93,7 +93,7 @@ export default function FreeSection() {
             </Magnetic>
 
             <p className="mt-4 text-center text-[0.74rem] leading-relaxed text-faint">
-              Windows 10 &amp; 11 · No account · Uninstall cleanly any time
+              Windows &amp; macOS · No account · Uninstall cleanly any time
             </p>
           </div>
         </Tilt3D>

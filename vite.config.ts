@@ -4,6 +4,11 @@ import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
 
 export default defineConfig({
+  // GitHub Pages serves the site from /<repo>/, not the domain root, so asset
+  // URLs need that prefix. Every other host (Netlify, Vercel, Cloudflare, a
+  // custom domain) serves from the root and wants the default. The Pages
+  // workflow sets SITE_BASE; nothing else has to.
+  base: process.env.SITE_BASE || "/",
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {

@@ -15,6 +15,14 @@ import { cpus, freemem, homedir, platform, release, totalmem } from "node:os";
 import { shell } from "electron";
 import type { ToolSpec } from "../providers/types";
 import { displayPath, resolvePath } from "./fs-guard";
+import {
+  FILE_MANAGER,
+  IS_WINDOWS,
+  OS_NAME,
+  SHELL_NAME,
+  drivesCommand,
+  launchCommand,
+} from "./platform";
 
 const run = promisify(exec);
 
@@ -474,14 +482,14 @@ export function buildTools(ctx: ToolContext) {
   const openPathTool: ToolSpec = {
     name: "open_path",
     description:
-      "Open a file or folder in Windows — a folder opens in Explorer, a file opens in its default app. Use this when the user asks to see or open something.",
+      `Open a file or folder — a folder opens in ${FILE_MANAGER}, a file opens in its default app. Use this when the user asks to see or open something.`,
     parameters: {
       type: "object",
       properties: {
         path: { type: "string" },
         reveal: {
           type: "boolean",
-          description: "Show the item highlighted in Explorer instead of opening it.",
+          description: `Show the item highlighted in ${FILE_MANAGER} instead of opening it.`,
         },
       },
       required: ["path"],
@@ -495,10 +503,10 @@ export function buildTools(ctx: ToolContext) {
         if (!existsSync(abs)) return `${show(abs)} doesn't exist.`;
         if (reveal) {
           shell.showItemInFolder(abs);
-          return `Showing ${show(abs)} in Explorer.`;
+          return `Showing ${show(abs)} in ${FILE_MANAGER}.`;
         }
         const error = await shell.openPath(abs);
-        return error ? `Windows refused to open it: ${error}` : `Opened ${show(abs)}.`;
+        return error ? `${OS_NAME} refused to open it: ${error}` : `Opened ${show(abs)}.`;
       },
     ),
   };
@@ -506,7 +514,7 @@ export function buildTools(ctx: ToolContext) {
   const launchAppTool: ToolSpec = {
     name: "launch_app",
     description:
-      "Start an application by name — e.g. notepad, calc, chrome, code, explorer, spotify. Asks the user first.",
+      `Start an application by name — e.g. ${IS_WINDOWS ? "notepad, calc, chrome, code, explorer" : "Safari, Terminal, Visual Studio Code"}, spotify. Asks the user first.`,
     parameters: {
       type: "object",
       properties: {
@@ -534,7 +542,7 @@ export function buildTools(ctx: ToolContext) {
         });
         if (!allowed) return "The user declined that launch.";
 
-        await run(`start "" "${name}" ${args ?? ""}`.trim(), {
+        await run(launchCommand(name, args), {
           windowsHide: true,
           timeout: 15_000,
         });
@@ -546,7 +554,7 @@ export function buildTools(ctx: ToolContext) {
   const runCommandTool: ToolSpec = {
     name: "run_command",
     description:
-      "Run a Windows shell command and return its output. Always asks the user first, showing them the exact command. Use for things no other tool covers.",
+      `Run a ${SHELL_NAME} command and return its output. Always asks the user first, showing them the exact command. Use for things no other tool covers.`,
     parameters: {
       type: "object",
       properties: {
@@ -602,14 +610,14 @@ export function buildTools(ctx: ToolContext) {
       async () => {
         const gb = (n: number) => (n / 1024 ** 3).toFixed(1);
         let drives = "";
-        try {
-          const { stdout } = await run(
-            "wmic logicaldisk get caption,freespace,size",
-            { timeout: 8000, windowsHide: true },
-          );
-          drives = `\nDrives:\n${stdout.trim()}`;
-        } catch {
-          /* wmic is absent on newer builds — not worth failing over */
+        const command = drivesCommand();
+        if (command) {
+          try {
+            const { stdout } = await run(command, { timeout: 8000, windowsHide: true });
+            drives = `\nDrives:\n${stdout.trim()}`;
+          } catch {
+            /* wmic is absent on newer Windows builds — not worth failing over */
+          }
         }
         return [
           `Platform: ${platform()} ${release()}`,

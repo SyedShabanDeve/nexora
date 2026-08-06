@@ -62,8 +62,12 @@ class ToolCallGate {
   }
 }
 
-/** Accepts the several shapes local models use when they improvise a call. */
-function parseToolCall(raw: string, index: number): ToolCall | undefined {
+/**
+ * Accepts the several shapes local models use when they improvise a call.
+ * Exported for tests — this is the piece that decides whether a local model
+ * is usable at all, so it needs to stay correct.
+ */
+export function parseToolCall(raw: string, index: number): ToolCall | undefined {
   // Trim anything after the outermost object — models often add trailing prose.
   const start = raw.indexOf("{");
   const end = raw.lastIndexOf("}");

@@ -1,0 +1,75 @@
+name: CI
+
+# Runs on every push and pull request. The desktop app and the website are
+# separate npm projects in one repo, so they get separate jobs — a broken site
+# build shouldn't hide a passing app build, or the other way round.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  website:
+    name: Website
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      # `npm run build` typechecks first, so this covers both.
+      - name: Build
+        run: npm run build
+
+      # The site is ~1.5 MB, most of it three.js. A jump past 4 MB means
+      # something got bundled that shouldn't have been — that has happened
+      # once already, when Vite started crawling the desktop app's build output.
+      - name: Check the bundle is a sane size
+        run: |
+          size=$(du -sk dist | cut -f1)
+          echo "dist is ${size} KB"
+          if [ "$size" -gt 4000 ]; then
+            echo "::error::dist grew past 4 MB — check for an accidental dependency"
+            du -sk dist/assets/* | sort -rn | head -20
+            exit 1
+          fi
+
+  desktop:
+    name: Desktop
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      # Builds main, preload and renderer. Stops short of electron-builder —
+      # packaging an installer takes minutes and belongs in the release
+      # workflow, not on every push.
+      - name: Build
+        run: npx electron-vite build

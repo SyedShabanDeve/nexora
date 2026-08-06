@@ -35,7 +35,7 @@ export const LEGAL: Record<LegalId, LegalDoc> = {
       },
       {
         heading: "What the agents can do",
-        body: "This release is read-only: Nexora can read files inside the folder you select and nothing else. It cannot create, edit, move, delete or execute anything. Later releases will add write and automation abilities behind a per-action approval prompt. You are responsible for the instructions you give it, and for keeping backups of anything you cannot afford to lose.",
+        body: "Nexora can read files anywhere on your computer, except credential stores — SSH keys, browser password databases, system hives and similar — which it refuses and which you cannot override. Anything that changes your machine, including writing, editing, moving, deleting, opening applications and running shell commands, requires your explicit approval each time, showing you the exact path or command first. You are responsible for what you approve, for the instructions you give it, and for keeping backups of anything you cannot afford to lose.",
       },
       {
         heading: "Acceptable use",

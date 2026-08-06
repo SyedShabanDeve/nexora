@@ -2,6 +2,7 @@ import { app, BrowserWindow, dialog, ipcMain, shell } from "electron";
 import { join } from "node:path";
 import type {
   AgentId,
+  ChatMessage,
   OllamaStatus,
   ProviderId,
   RuntimeEvent,
@@ -22,6 +23,7 @@ import { OllamaProvider, listModels, verifyKey } from "./providers";
 import { VOICE_PROVIDER, transcribe } from "./transcribe";
 import { readVitals } from "./vitals";
 import { synthesise } from "./tts";
+import { saveNow } from "./store";
 
 let win: BrowserWindow | null = null;
 
@@ -93,6 +95,8 @@ function registerIpc() {
   ipcMain.handle("nexora:getSetup", (): SetupState => {
     return { hasKey: keyStatus(), settings: readSettings(), home: HOME };
   });
+
+  ipcMain.handle("nexora:getTranscript", (): ChatMessage[] => runtime.getTranscript());
 
   ipcMain.handle("nexora:saveKey", async (_e, provider: ProviderId, key: string) => {
     const trimmed = String(key ?? "").trim();
@@ -208,6 +212,10 @@ if (!app.requestSingleInstanceLock()) {
       if (BrowserWindow.getAllWindows().length === 0) createWindow();
     });
   });
+
+  // The save is debounced, so quitting straight after a reply would otherwise
+  // lose it. Flush synchronously while the app is still alive.
+  app.on("before-quit", () => saveNow());
 
   app.on("window-all-closed", () => {
     if (process.platform !== "darwin") app.quit();

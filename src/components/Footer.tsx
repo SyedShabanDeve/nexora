@@ -23,10 +23,10 @@ const COLUMNS: { title: string; links: Link[] }[] = [
     title: "Capabilities",
     links: [
       { label: "Voice control", href: "#voice" },
-      { label: "Desktop automation", href: "#features" },
+      { label: "Files &amp; desktop", href: "#features" },
       { label: "Local & private", href: "#features" },
       { label: "Multi-agent crew", href: "#agent-town" },
-      { label: "Urdu / Hindi", href: "#features" },
+      { label: "Urdu / English", href: "#features" },
     ],
   },
   {
@@ -89,7 +89,7 @@ export default function Footer() {
             <Wordmark />
           </a>
           <p className="mt-5 max-w-xs text-[0.9rem] leading-relaxed text-muted">
-            The sci-fi desktop experience for Windows. Turn an ordinary PC into
+            The sci-fi desktop experience for Windows and macOS. Turn an ordinary PC into
             an interface that listens, moves, and feels alive — the kind you've
             only seen in films.
           </p>
@@ -141,7 +141,7 @@ export default function Footer() {
           © {BRAND.year} {BRAND.name}. All rights reserved.
         </p>
         <p className="flex items-center gap-2">
-          Crafted for Windows 10 &amp; 11
+          Crafted for Windows 10 &amp; 11 · macOS 12+
           <span className="text-faint/50">·</span>
           <span className="inline-flex items-center gap-1.5 text-ink-dim">
             <span className="relative flex h-1.5 w-1.5">

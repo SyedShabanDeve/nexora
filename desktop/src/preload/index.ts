@@ -13,6 +13,7 @@ import type {
  */
 const bridge: NexoraBridge = {
   getSetup: () => ipcRenderer.invoke("nexora:getSetup"),
+  getTranscript: () => ipcRenderer.invoke("nexora:getTranscript"),
   saveKey: (provider: ProviderId, key: string) =>
     ipcRenderer.invoke("nexora:saveKey", provider, key),
   clearKey: (provider: ProviderId) => ipcRenderer.invoke("nexora:clearKey", provider),

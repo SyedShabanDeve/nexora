@@ -1,85 +1,85 @@
-# Deploying Nexora
+# Deploying the site
 
-Two artefacts ship: the marketing site (this folder) and the Windows installer
-(`desktop/`). The site is free to host anywhere; the installer is the part that
-needs a decision.
+The marketing site is a static folder. Everything about shipping the *app* —
+tagging, building installers, code signing — lives in
+[RELEASING.md](RELEASING.md).
 
-## The site
+---
+
+## Automatic (GitHub Pages)
+
+Pushing to `main` deploys the site. One-time setup:
+
+**Settings → Pages → Source: GitHub Actions**
+
+That's the only step. [`.github/workflows/pages.yml`](.github/workflows/pages.yml)
+builds and publishes it, and the URL is
+`https://<user>.github.io/<repo>/`.
+
+Until Pages is switched on, the workflow builds fine and fails at the deploy
+step. That is the expected error, not a broken config.
+
+---
+
+## Anywhere else
 
 ```sh
 npm install
 npm run build      # → dist/
 ```
 
-`dist/` is a static folder. Drop it on Netlify, Vercel, Cloudflare Pages,
-GitHub Pages, or any web server.
+`dist/` is a plain static folder — drop it on Netlify, Vercel, Cloudflare
+Pages, or any web server. No environment variables, no build hooks, no server
+runtime.
 
-## The installer
+The one thing to know: **GitHub Pages serves from `/<repo>/`, everything else
+serves from the root.** `vite.config.ts` reads `SITE_BASE` for that, and the
+Pages workflow is the only thing that sets it. Every other host wants the
+default, so change nothing.
 
-```sh
-cd desktop
-npm install
-npm run package    # → desktop/release/Nexora-Setup-<version>.exe
+### Custom domain
+
+Add a `CNAME` file to `public/` containing the bare domain, point the DNS at
+your host, and drop the `SITE_BASE` line from the Pages workflow — a custom
+domain serves from the root like everyone else.
+
+---
+
+## Where the downloads come from
+
+They are **not** shipped with the site. `src/lib/download.ts` builds GitHub
+Release URLs from the version number:
+
+```
+https://github.com/SyedShabanDeve/nexora/releases/download/v0.1.0/Nexora-Setup-0.1.0.exe
 ```
 
-The current build is **98 MB**. Almost all of that is the Electron runtime —
-our own code is 25 MB inside `app.asar` — so there is no meaningful trimming
-left short of moving off Electron.
+Two reasons this beats putting the installer in `public/downloads/`:
 
-### It is already wired up
-
-The installer is committed at `public/downloads/Nexora-Setup-0.1.0.exe`, and
-`src/lib/download.ts` points at it. Build the site and the download button
-works with no further setup.
-
-### …but check your host's file-size cap first
-
-| Host | Per-file limit | Works with a 98 MB installer? |
+| Host | Per-file limit | 98 MB installer? |
 |---|---|---|
-| GitHub Releases | 2 GB | ✅ recommended |
-| Netlify | 100 MB | ⚠️ barely — will break on the next release |
-| Vercel | 100 MB | ⚠️ same |
-| GitHub Pages | 100 MB per file, 1 GB repo | ⚠️ same |
-| Cloudflare Pages | **25 MB** | ❌ deploy will fail |
+| GitHub Releases | 2 GB | ✅ what we use |
+| Netlify / Vercel / Pages | 100 MB | ⚠️ barely — breaks on the next release |
+| Cloudflare Pages | **25 MB** | ❌ the deploy itself fails |
 
-**If your host rejects it — or as soon as the file grows — move to GitHub
-Releases.** It is free, unmetered, purpose-built for this, and keeps a 98 MB
-binary out of your repo:
+And git keeps every version of every file forever, so committing a 98 MB
+binary bloats the repo permanently — GitHub rejects files over 100 MB outright.
 
-1. Create a release tagged `v0.1.0` on your repo
-2. Attach `desktop/release/Nexora-Setup-0.1.0.exe`
-3. Change one line in [`src/lib/download.ts`](src/lib/download.ts):
+If a release hasn't been published yet, set `isReleased = false` in
+`src/lib/download.ts`. The whole site switches to a "not out yet" state instead
+of handing people a dead link.
 
-```ts
-url: "https://github.com/<you>/<repo>/releases/download/v0.1.0/Nexora-Setup-0.1.0.exe",
-```
+---
 
-4. Delete `public/downloads/` so the binary stops shipping with the site
+## Checking a deploy
 
-## Shipping a new version
+After the workflow goes green:
 
-1. Bump `version` in `desktop/package.json`
-2. `cd desktop && npm run package`
-3. Upload the new `.exe` (or copy it into `public/downloads/`)
-4. Update `RELEASE` in `src/lib/download.ts` — `version`, `fileName`,
-   `sizeLabel`, `releasedOn`, `url`, and the checksum:
+- the hero renders its 3D core (WebGL — check the console if it doesn't)
+- the Download button opens the sheet, and the links point at
+  `github.com/.../releases/download/...`
+- Terms, Privacy and Licence open
+- `⌘K` / `Ctrl-K` opens the command palette
 
-```powershell
-(Get-FileHash .\desktop\release\Nexora-Setup-0.1.0.exe -Algorithm SHA256).Hash.ToLower()
-```
-
-The site publishes that hash on the download sheet so users can verify the file
-hasn't been tampered with. Keep it accurate — a stale checksum is worse than
-none, because it teaches people to ignore the check.
-
-## Code signing
-
-The installer is **unsigned**, so Windows SmartScreen shows a blue "unrecognised
-app" warning on first run. Users must click *More info → Run anyway*. The
-download sheet warns them about this, so it isn't a surprise — but it does cost
-you installs.
-
-Fixing it needs an Authenticode certificate (roughly $200–400/year from Sectigo,
-DigiCert and similar). An OV certificate stops the warning after enough installs
-build reputation; an EV certificate stops it immediately. Worth it once real
-users are downloading; not worth it for a first release.
+CI also fails the build if `dist/` grows past 4 MB, which catches an
+accidental dependency before it reaches anyone.

@@ -1,0 +1,148 @@
+name: Release
+
+# Builds the installers and attaches them to a GitHub Release.
+#
+# This is how macOS gets built at all — there is no Mac in this project, so
+# the runner is the Mac. Windows likewise builds on Windows: electron-builder
+# cannot produce an NSIS installer with working shortcuts from Linux.
+#
+# Trigger by pushing a tag:
+#     git tag v0.1.0 && git push origin v0.1.0
+#
+# Or run it by hand from the Actions tab to test the pipeline without
+# publishing anything (leave "publish" unchecked).
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Attach the builds to a GitHub Release"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      # One platform failing shouldn't throw away the other's build — the
+      # Windows installer is the one people actually download.
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            name: Windows
+            command: npx electron-builder --win --publish never
+            artifacts: |
+              desktop/release/*.exe
+              desktop/release/*.blockmap
+          - os: macos-latest
+            name: macOS
+            command: npx electron-builder --mac --publish never
+            artifacts: |
+              desktop/release/*.dmg
+
+    defaults:
+      run:
+        working-directory: desktop
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: desktop/package-lock.json
+
+      - run: npm ci
+
+      # Never ship a build that doesn't pass its own tests.
+      - name: Typecheck and test
+        run: npm run typecheck && npm test
+
+      - name: Build renderer and main
+        run: npx electron-vite build
+
+      # No code-signing certificate is configured. On Windows that means
+      # SmartScreen warns on first run; on macOS it means Gatekeeper
+      # quarantines the app. Both are documented in RELEASING.md.
+      - name: Package
+        run: ${{ matrix.command }}
+        env:
+          # Stops electron-builder trying to fetch signing identities from
+          # the keychain on the macOS runner, which would fail the build.
+          CSC_IDENTITY_AUTO_DISCOVERY: false
+
+      - name: Record checksums
+        shell: bash
+        run: |
+          cd release
+          # The website publishes these so people can verify what they
+          # downloaded is what we built.
+          for f in *.exe *.dmg; do
+            [ -e "$f" ] || continue
+            if command -v sha256sum > /dev/null; then
+              sha256sum "$f"
+            else
+              shasum -a 256 "$f"
+            fi
+          done | tee SHA256SUMS.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nexora-${{ matrix.name }}
+          path: |
+            ${{ matrix.artifacts }}
+            desktop/release/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish release
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: List what we're publishing
+        run: ls -lh artifacts
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/*.exe
+            artifacts/*.dmg
+            artifacts/SHA256SUMS.txt
+          draft: true
+          generate_release_notes: true
+          body: |
+            ## Nexora ${{ github.ref_name }}
+
+            **Windows** — download `Nexora-Setup-*.exe` and run it.
+            SmartScreen will warn that the publisher is unknown, because the
+            build is not code-signed. Click **More info → Run anyway**.
+
+            **macOS** — download the `.dmg` matching your chip (`arm64` for
+            Apple Silicon, `x64` for Intel), drag Nexora to Applications, then
+            run this once so Gatekeeper stops quarantining it:
+
+            ```sh
+            xattr -cr /Applications/Nexora.app
+            ```
+
+            Verify your download against `SHA256SUMS.txt`.
+
+            Nexora needs an API key from Anthropic or Google, or a local
+            Ollama install. It never sends your files anywhere except to the
+            provider you chose.

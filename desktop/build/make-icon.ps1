@@ -1,32 +1,34 @@
-# Draws the Nexora mark and writes build/icon.ico.
+# Draws the Nexora mark and writes build/icon.ico and build/icon.png.
 #
-# electron-builder wants a multi-size .ico for the installer, the window and
-# the taskbar. Rather than carry a binary asset we can't inspect or tweak, the
-# mark is drawn from the same geometry as the web favicon and packed here.
+# electron-builder wants a multi-size .ico for the Windows installer, window
+# and taskbar, and a 1024px .png it converts into the macOS .icns and the
+# Linux icon set. Rather than carry binary assets we can't inspect or tweak,
+# the mark is drawn from the same geometry as the web favicon and packed here.
 #
 #   powershell -ExecutionPolicy Bypass -File build/make-icon.ps1
 
 Add-Type -AssemblyName System.Drawing
 
-$sizes = @(256, 128, 64, 48, 32, 16)
-$root  = Split-Path -Parent $MyInvocation.MyCommand.Path
-$pngs  = @()
+$root = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-foreach ($size in $sizes) {
-    $bmp = New-Object System.Drawing.Bitmap($size, $size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+# Draws the mark at an arbitrary size and returns the bitmap.
+function New-MarkBitmap {
+    param([int]$Size)
+
+    $bmp = New-Object System.Drawing.Bitmap($Size, $Size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g   = [System.Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode     = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
     $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
 
-    $s = $size / 40.0   # the mark is authored on a 40x40 grid
+    $s = $Size / 40.0   # the mark is authored on a 40x40 grid
 
     # --- rounded-square backdrop -------------------------------------
     $r    = 9 * $s
     $path = New-Object System.Drawing.Drawing2D.GraphicsPath
     $path.AddArc(0, 0, $r * 2, $r * 2, 180, 90)
-    $path.AddArc($size - $r * 2, 0, $r * 2, $r * 2, 270, 90)
-    $path.AddArc($size - $r * 2, $size - $r * 2, $r * 2, $r * 2, 0, 90)
-    $path.AddArc(0, $size - $r * 2, $r * 2, $r * 2, 90, 90)
+    $path.AddArc($Size - $r * 2, 0, $r * 2, $r * 2, 270, 90)
+    $path.AddArc($Size - $r * 2, $Size - $r * 2, $r * 2, $r * 2, 0, 90)
+    $path.AddArc(0, $Size - $r * 2, $r * 2, $r * 2, 90, 90)
     $path.CloseFigure()
     $bg = New-Object System.Drawing.SolidBrush([System.Drawing.Color]::FromArgb(255, 5, 6, 10))
     $g.FillPath($bg, $path)
@@ -50,7 +52,8 @@ foreach ($size in $sizes) {
     $g.DrawPolygon($pen, $hex)
 
     # --- orbital pass -------------------------------------------------
-    if ($size -ge 32) {
+    # Skipped on tiny icons, where it collapses into a smudge.
+    if ($Size -ge 32) {
         $state = $g.Save()
         $g.TranslateTransform((20 * $s), (20 * $s))
         $g.RotateTransform(-28)
@@ -73,7 +76,15 @@ foreach ($size in $sizes) {
     $g.FillEllipse($core, (17.6 * $s), (17.6 * $s), (4.8 * $s), (4.8 * $s))
 
     $g.Dispose()
+    return $bmp
+}
 
+# --- icon.ico ---------------------------------------------------------
+$sizes = @(256, 128, 64, 48, 32, 16)
+$pngs  = @()
+
+foreach ($size in $sizes) {
+    $bmp    = New-MarkBitmap -Size $size
     $stream = New-Object System.IO.MemoryStream
     $bmp.Save($stream, [System.Drawing.Imaging.ImageFormat]::Png)
     $pngs += , $stream.ToArray()
@@ -81,7 +92,6 @@ foreach ($size in $sizes) {
     $bmp.Dispose()
 }
 
-# --- pack the PNGs into an ICO container ------------------------------
 # Vista and later accept PNG-compressed icon entries, which keeps the file
 # small and avoids hand-rolling BMP masks.
 $out    = New-Object System.IO.MemoryStream
@@ -115,3 +125,12 @@ $writer.Dispose()
 $out.Dispose()
 
 Write-Output "wrote build/icon.ico ($($sizes -join ', ') px)"
+
+# --- icon.png ---------------------------------------------------------
+# electron-builder derives the macOS .icns and every Linux size from this
+# one file, so it has to be at least 512px. 1024 keeps Retina crisp.
+$big = New-MarkBitmap -Size 1024
+$big.Save((Join-Path $root "icon.png"), [System.Drawing.Imaging.ImageFormat]::Png)
+$big.Dispose()
+
+Write-Output "wrote build/icon.png (1024 px)"

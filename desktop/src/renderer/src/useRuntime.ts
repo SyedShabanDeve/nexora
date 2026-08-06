@@ -89,6 +89,22 @@ export function useRuntime() {
     bridge.getSetup().then(setSetup);
   }, [bridge]);
 
+  // Restore the last session's conversation. Prepended rather than replaced,
+  // in case an agent has already started streaming into the new run.
+  useEffect(() => {
+    let cancelled = false;
+    bridge.getTranscript().then((saved) => {
+      if (cancelled || saved.length === 0) return;
+      setMessages((prev) => {
+        const seen = new Set(prev.map((m) => m.id));
+        return [...saved.filter((m) => !seen.has(m.id)), ...prev];
+      });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [bridge]);
+
   useEffect(() => {
     const off = bridge.onEvent((event: RuntimeEvent) => {
       switch (event.type) {

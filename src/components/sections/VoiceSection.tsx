@@ -15,18 +15,23 @@ function amplitude(i: number) {
   return 8 + (a * 0.65 + b * 0.35) * 26;
 }
 
+/**
+ * Every exchange here is something the app genuinely does — reading files,
+ * searching the disk, opening things, running a command behind an approval
+ * prompt. Writing a slicker demo would be easy and would be a lie.
+ */
 const EXCHANGES = [
   {
-    you: "Nexora, aaj ka schedule padho.",
-    it: "Three things. Client call at four, the design review moved to six, and your sister's flight lands at nine.",
-  },
-  {
-    you: "Move the review to tomorrow morning.",
-    it: "Done — 10 AM, invites updated. I told the team you'd be on the client call until five.",
+    you: "Nexora, aaj ki meeting notes padho.",
+    it: "Teen cheezain hain. Client call chaar baje, design review chhe baje shift ho gaya, aur budget approve ho gaya.",
   },
   {
     you: "Find last month's expense sheet.",
-    it: "Found it in Documents/Finance. Total was Rs 84,200 — that's 12% under October. Opening it now.",
+    it: "Found it in Documents/Finance — expenses-october.xlsx, changed on the 3rd. Opening it now.",
+  },
+  {
+    you: "Rename every invoice to date-vendor.",
+    it: "312 files in Documents/Invoices. Here's the first one so you can check the pattern — say the word and I'll do the rest.",
   },
 ];
 

@@ -146,9 +146,9 @@ export default function Hero() {
             <Monitor className="h-3.5 w-3.5 text-ice-400" />
             <span className="tracking-normal">Windows 10 &amp; 11</span>
           </Chip>
-          <Chip className="normal-case opacity-60">
-            <Apple className="h-3.5 w-3.5" />
-            <span className="tracking-normal">macOS — in development</span>
+          <Chip className="normal-case">
+            <Apple className="h-3.5 w-3.5 text-ice-400" />
+            <span className="tracking-normal">macOS 12+</span>
           </Chip>
         </m.div>
       </div>

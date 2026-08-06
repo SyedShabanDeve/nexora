@@ -177,6 +177,8 @@ export type Vitals = {
 
 export type NexoraBridge = {
   getSetup(): Promise<SetupState>;
+  /** The saved conversation, so a restart doesn't look like a fresh install. */
+  getTranscript(): Promise<ChatMessage[]>;
   saveKey(provider: ProviderId, key: string): Promise<{ ok: boolean; error?: string }>;
   clearKey(provider: ProviderId): Promise<void>;
   saveSettings(patch: SettingsPatch): Promise<Settings>;
