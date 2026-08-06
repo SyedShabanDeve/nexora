@@ -1,0 +1,131 @@
+@import "tailwindcss";
+
+@theme {
+  /* Same tokens as the marketing site, so the app and the pitch match. */
+  --color-void: #05060a;
+  --color-abyss: #07090f;
+  --color-surface: #0a0c13;
+  --color-elevated: #10131c;
+  --color-line: rgba(255, 255, 255, 0.07);
+  --color-line-strong: rgba(255, 255, 255, 0.14);
+
+  --color-ink: #edf1f8;
+  --color-ink-dim: #a8b2c5;
+  --color-muted: #79839a;
+  --color-faint: #4d5568;
+
+  --color-ice-100: #e2fbff;
+  --color-ice-200: #b3f2ff;
+  --color-ice-300: #7fe9ff;
+  --color-ice-400: #45d9f8;
+  --color-ice-500: #16bfe4;
+  --color-ice-600: #0a95b8;
+
+  --color-vio-300: #c0b6ff;
+  --color-vio-400: #9c8dff;
+  --color-vio-500: #7c66f5;
+
+  --color-mint: #5df2c0;
+  --color-amber-glow: #ffc46b;
+
+  --font-display: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --font-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-mono: "Cascadia Code", "Consolas", ui-monospace, monospace;
+
+  --animate-blink: blink 1.1s step-end infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-void);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  /* This is a desktop app, not a document — no text selection by default. */
+  user-select: none;
+  cursor: default;
+}
+
+::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #1b2130;
+  border-radius: 99px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #2a3244;
+  background-clip: content-box;
+}
+
+@layer utilities {
+  .hairline {
+    box-shadow: inset 0 0 0 1px var(--color-line);
+  }
+  .hairline-strong {
+    box-shadow: inset 0 0 0 1px var(--color-line-strong);
+  }
+  .glass {
+    background: linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.05) 0%,
+      rgba(255, 255, 255, 0.015) 100%
+    );
+    backdrop-filter: blur(18px) saturate(140%);
+  }
+  .kicker {
+    font-family: var(--font-mono);
+    font-size: 0.58rem;
+    letter-spacing: 0.22em;
+    text-transform: uppercase;
+  }
+  .grid-floor {
+    background-image:
+      linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+  /* Text the user genuinely needs to copy out of the app. */
+  .selectable {
+    user-select: text;
+    cursor: auto;
+  }
+  .drag-region {
+    -webkit-app-region: drag;
+  }
+  .no-drag {
+    -webkit-app-region: no-drag;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

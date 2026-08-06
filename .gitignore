@@ -1,0 +1,33 @@
+# dependencies
+node_modules/
+
+# build output
+dist/
+desktop/out/
+desktop/release/
+*.tsbuildinfo
+
+# Built installers are ~98 MB each — over GitHub's 100 MB file limit, and they
+# would bloat the repo permanently since git keeps every version forever.
+# Ship them as GitHub Release assets instead (see DEPLOY.md).
+public/downloads/
+*.exe
+*.blockmap
+
+# credentials — the app stores keys encrypted under the OS user profile, but
+# make certain nothing key-shaped can ever be committed by accident
+*.key
+.env
+.env.*
+!.env.example
+
+# editor / os
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# logs
+*.log
+npm-debug.log*

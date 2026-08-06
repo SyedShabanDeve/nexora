@@ -1,0 +1,83 @@
+{
+  "name": "nexora-desktop",
+  "version": "0.1.0",
+  "description": "Nexora — a living AI workspace for Windows",
+  "main": "./out/main/index.js",
+  "private": true,
+  "scripts": {
+    "dev": "electron-vite dev",
+    "build": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json && electron-vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.node.json && tsc --noEmit -p tsconfig.web.json",
+    "start": "electron-vite preview",
+    "package": "npm run build && electron-builder --win"
+  },
+  "build": {
+    "appId": "ai.nexora.desktop",
+    "productName": "Nexora",
+    "copyright": "Copyright © 2026 Nexora",
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "out/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "artifactName": "Nexora-Setup-${version}.${ext}"
+    },
+    "portable": {
+      "artifactName": "Nexora-Portable-${version}.${ext}",
+      "splashImage": null
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Nexora",
+      "deleteAppDataOnUninstall": false
+    },
+    "compression": "maximum",
+    "npmRebuild": false
+  },
+  "_comment_dependencies": "Only packages the MAIN process requires at runtime belong here — electron-builder ships all of `dependencies` into the installer verbatim. Everything the renderer uses (React, motion, icons) is bundled by Vite and must stay in devDependencies, or it doubles the download for nothing.",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^0.115.0",
+    "@google/genai": "^2.15.0"
+  },
+  "devDependencies": {
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.28.0",
+    "motion": "^12.43.0",
+    "react": "^19.2.8",
+    "react-dom": "^19.2.8",
+    "tailwind-merge": "^3.6.0",
+    "@tailwindcss/vite": "^4.3.3",
+    "@types/node": "^26.1.2",
+    "@types/react": "^19.2.18",
+    "@types/react-dom": "^19.2.4",
+    "@vitejs/plugin-react": "^5.2.0",
+    "electron": "^43.2.0",
+    "electron-builder": "^26.15.3",
+    "electron-vite": "^5.0.0",
+    "tailwindcss": "^4.3.3",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.6"
+  }
+}
