@@ -9,8 +9,11 @@ name: Release
 # Trigger by pushing a tag:
 #     git tag v0.1.0 && git push origin v0.1.0
 #
-# Or run it by hand from the Actions tab to test the pipeline without
-# publishing anything (leave "publish" unchecked).
+# Or run it by hand from the Actions tab:
+#   • leave both inputs empty to smoke-test the pipeline — it builds the
+#     default branch and uploads the installers as workflow artifacts
+#   • give it an existing tag and tick "publish" to (re)build that release,
+#     which is how you retry after a failure without burning a version
 
 on:
   push:

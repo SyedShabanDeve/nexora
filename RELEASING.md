@@ -23,8 +23,14 @@ press publish — the download buttons on the site point at those exact URLs and
 start working the moment you do.
 
 To test the pipeline without publishing anything, run the workflow by hand from
-the Actions tab and leave "publish" unchecked. It builds and uploads the
+the Actions tab and leave both inputs empty. It builds and uploads the
 installers as workflow artifacts you can download and try.
+
+**If a release fails part-way**, don't burn a version number on it. Fix the
+cause, push to `main`, move the tag (`git tag -f v0.2.0 && git push -f origin
+v0.2.0`), then run the workflow by hand with `tag: v0.2.0` and **publish**
+ticked. Deleting and re-pushing a tag does not reliably re-fire the push
+trigger, which is exactly why that input exists.
 
 ---
 

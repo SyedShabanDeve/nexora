@@ -60,7 +60,7 @@ encrypted with your OS account via Electron `safeStorage` and never leave the
 main process.
 
 ```sh
-cd desktop && npm test        # 94 unit tests, main process
+cd desktop && npm test        # 101 unit tests, main process
 cd desktop && npm run typecheck
 ```
 
@@ -127,8 +127,9 @@ rather than reckless.
 
 Being straight about this rather than shipping a list of checkmarks:
 
-- **Not battle-tested.** It launches, typechecks, passes its tests and builds
-  cleanly, but has not been through sustained real use. Expect rough edges.
+- **Not battle-tested.** It launches, typechecks, passes 101 tests and builds
+  cleanly on Windows and macOS, but has not been through sustained real use.
+  Expect rough edges.
 - **Builds are unsigned.** Windows SmartScreen warns on first run; macOS
   quarantines the app until you run `xattr -cr /Applications/Nexora.app`. A
   certificate is a paid, identity-verified purchase, and there isn't one yet.
