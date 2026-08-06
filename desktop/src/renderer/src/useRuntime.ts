@@ -248,8 +248,26 @@ export function useRuntime() {
   );
 
   const updateSettings = useCallback(async (patch: SettingsPatch) => {
+    // Main wipes every agent's memory when the model behind them changes —
+    // a thread containing one backend's tool calls can't be replayed into
+    // another's. Say so, rather than leaving a conversation on screen that
+    // the crew no longer remembers any of.
+    const wipes = Boolean(patch.provider || patch.models || patch.workspaceRoot);
+
     const settings = await bridge.saveSettings(patch);
     setSetup((prev) => (prev ? { ...prev, settings } : prev));
+
+    if (wipes) {
+      setTasks([]);
+      setMessages([
+        {
+          id: localId(),
+          role: "system",
+          text: "Engine changed — the crew starts fresh. Their previous memory can't carry across models.",
+          createdAt: Date.now(),
+        },
+      ]);
+    }
   }, [bridge]);
 
   const pickWorkspace = useCallback(async () => {
