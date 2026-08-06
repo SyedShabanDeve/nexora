@@ -43,6 +43,9 @@ jobs:
   build:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    # Packaging with maximum compression is slow but not this slow; past this
+    # the job is wedged, and failing beats holding a runner for six hours.
+    timeout-minutes: 45
     strategy:
       # One platform failing shouldn't throw away the other's build — the
       # Windows installer is the one people actually download.
@@ -131,7 +134,13 @@ jobs:
     name: Publish release
     needs: build
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/v') || inputs.publish
+    timeout-minutes: 30
+    # `always()` so a green Windows build still gets published when macOS
+    # fails — one platform's problem shouldn't hold the other's release.
+    if: |
+      always() &&
+      contains(needs.build.result, 'success') &&
+      (startsWith(github.ref, 'refs/tags/v') || inputs.publish)
     steps:
       - uses: actions/download-artifact@v4
         with:

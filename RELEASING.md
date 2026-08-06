@@ -32,6 +32,27 @@ v0.2.0`), then run the workflow by hand with `tag: v0.2.0` and **publish**
 ticked. Deleting and re-pushing a tag does not reliably re-fire the push
 trigger, which is exactly why that input exists.
 
+### If the publish job never gets a runner
+
+This happened on 0.1.0: both builds succeeded, then the publish job sat in
+GitHub's queue until it was cancelled. The installers are fine — they're
+sitting in the run's artifacts. Finish it by hand:
+
+```sh
+gh run download <run-id> --dir ./out          # ~410 MB, takes a few minutes
+cat ./out/**/SHA256SUMS-*.txt > ./out/SHA256SUMS.txt
+
+gh release create v0.1.0 --draft \
+  --title "Nexora 0.1.0" --notes-file notes.md \
+  ./out/**/*.exe ./out/**/*.dmg ./out/SHA256SUMS.txt
+
+gh release edit v0.1.0 --draft=false          # when you're happy with it
+```
+
+Note that **draft assets are not publicly downloadable** — the site's download
+buttons stay dead until that last line runs. To pull a release back:
+`gh release edit v0.1.0 --draft=true`.
+
 ---
 
 ## Why CI builds it and not your laptop
