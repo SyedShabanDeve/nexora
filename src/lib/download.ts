@@ -84,7 +84,7 @@ export const ANDROID_BUILDS: Build[] = [
     note: "Talk to the crew anywhere. No PC access.",
     fileName: `Nexora-${RELEASE.version}.apk`,
     url: asset(`Nexora-${RELEASE.version}.apk`),
-    sizeLabel: "~8 MB",
+    sizeLabel: "3.2 MB",
   },
 ];
 
@@ -137,7 +137,7 @@ export const REQUIREMENTS = [
   { label: "OS", value: "Windows 10 build 19045+, Windows 11, macOS 12+, or Android 6+" },
   { label: "CPU", value: "64-bit, 4 cores recommended" },
   { label: "Memory", value: "8 GB minimum · 16 GB recommended" },
-  { label: "Disk", value: "500 MB, plus space for a local model if you use one" },
+  { label: "Disk", value: "500 MB on desktop, 3 MB on Android — plus space for a local model if you use one" },
   { label: "Network", value: "Only for cloud providers — Ollama runs offline" },
   { label: "GPU", value: "Optional — helps local models, not required" },
 ] as const;
