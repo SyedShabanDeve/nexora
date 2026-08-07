@@ -27,7 +27,7 @@ export const RELEASE = {
   version: "0.1.0",
   channel: "Gen 1",
   releasedOn: "August 2026",
-  platform: "Windows 10 (19045+), Windows 11, macOS 12+ · 64-bit",
+  platform: "Windows 10 (19045+) · Windows 11 · macOS 12+ · Android 6+",
 } as const;
 
 const asset = (file: string) =>
@@ -71,6 +71,23 @@ export const WINDOWS_BUILDS: Build[] = [
   },
 ];
 
+/**
+ * The phone build is conversation and voice only — it cannot reach your files
+ * or your PC. Said here, on the button, and in the app itself, because a
+ * download that turns out to do a third of what you expected is worse than
+ * one you skipped.
+ */
+export const ANDROID_BUILDS: Build[] = [
+  {
+    id: "android",
+    label: "Android",
+    note: "Talk to the crew anywhere. No PC access.",
+    fileName: `Nexora-${RELEASE.version}.apk`,
+    url: asset(`Nexora-${RELEASE.version}.apk`),
+    sizeLabel: "~8 MB",
+  },
+];
+
 export const MAC_BUILDS: Build[] = [
   {
     id: "mac-arm",
@@ -105,16 +122,19 @@ export const PRIMARY_BUILD = WINDOWS_BUILDS[0];
  * Rough guess at what the visitor is running, used only to reorder the list.
  * Wrong guesses cost nothing — every build stays visible either way.
  */
-export function detectPlatform(): "windows" | "mac" | "other" {
+export function detectPlatform(): "windows" | "mac" | "android" | "other" {
   if (typeof navigator === "undefined") return "windows";
   const ua = navigator.userAgent;
+  // Android before Mac: Android UA strings contain "Linux", not "Mac", but
+  // checking it first keeps the order obvious rather than incidental.
+  if (/Android/i.test(ua)) return "android";
   if (/Mac/i.test(ua)) return "mac";
   if (/Win/i.test(ua)) return "windows";
   return "other";
 }
 
 export const REQUIREMENTS = [
-  { label: "OS", value: "Windows 10 build 19045+, Windows 11, or macOS 12+" },
+  { label: "OS", value: "Windows 10 build 19045+, Windows 11, macOS 12+, or Android 6+" },
   { label: "CPU", value: "64-bit, 4 cores recommended" },
   { label: "Memory", value: "8 GB minimum · 16 GB recommended" },
   { label: "Disk", value: "500 MB, plus space for a local model if you use one" },
@@ -125,7 +145,7 @@ export const REQUIREMENTS = [
 export const INSTALL_STEPS = [
   {
     title: "Download and run it",
-    body: "Windows SmartScreen warns about a new publisher — choose More info → Run anyway. On macOS, run `xattr -cr /Applications/Nexora.app` once after dragging it across.",
+    body: "Windows SmartScreen warns about a new publisher — choose More info → Run anyway. On macOS, run `xattr -cr /Applications/Nexora.app` once after dragging it across. On Android, allow installs from your browser when it asks.",
   },
   {
     title: "Pick an engine",
@@ -133,7 +153,7 @@ export const INSTALL_STEPS = [
   },
   {
     title: "Choose a starting folder",
-    body: "It anchors relative paths. Anything that changes your machine — writing, deleting, running a command — asks you first, every time.",
+    body: "On desktop only. It anchors relative paths — anything that changes your machine asks you first, every time. The phone build has no file access at all, so it skips this.",
   },
 ] as const;
 

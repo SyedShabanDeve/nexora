@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The same tokens the web layer uses, so the native chrome and the
+         WebView agree. Defined here rather than relied on from the Capacitor
+         library: an app-level resource always wins, and leaving them implicit
+         means a library upgrade can silently repaint the app. -->
+    <color name="nexoraVoid">#05060A</color>
+
+    <color name="colorPrimary">#16BFE4</color>
+    <color name="colorPrimaryDark">#05060A</color>
+    <color name="colorAccent">#7C66F5</color>
+</resources>

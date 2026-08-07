@@ -147,21 +147,73 @@ Pages serves from `/<repo>/` instead of the domain root. See
 
 ---
 
-## About mobile
+## Android
 
-There is no mobile app and a standalone one wouldn't make sense.
+`mobile/` is a Capacitor app: the same React stack, wrapped in a WebView, built
+into an APK by the `Android` job in the release workflow. That job exists for
+the same reason the macOS one does — there is no Android SDK or JDK on the
+machine this is developed on, and the ubuntu runner has both.
 
-Nexora's entire value is doing things on the computer in front of you: reading
-your files, opening your apps, running your commands. On a phone there are no
-files to read, no apps to drive, and no shell — the app would be a chat window
-wrapped around an API anyone can already use in a browser.
+### Signing
 
-The form that *would* make sense is a **remote control**: your phone talks to
-the desktop app over your network, so you can queue work or ask where a file is
-while you're away from the desk. That is a real project, not a wrapper — it
-needs a listener in the main process, device pairing, an authenticated
-transport, and a careful answer to "what happens when someone else on the
-café Wi-Fi finds the port". It is weeks of work, and doing it badly would hand
-an attacker the same full-machine access the desktop app has.
+Android refuses to install an unsigned APK, so `mobile/android/app/build.gradle`
+signs the release variant with a real keystore when one is configured and falls
+back to the **debug key** when one isn't. The fallback is what makes a fork's
+build installable at all, but it has a real cost: a debug key is regenerated per
+machine, so an APK signed with one cannot be upgraded in place by an APK signed
+with another. Users have to uninstall first, losing their conversation.
 
-So it isn't built, and this is why, rather than a checkbox on a roadmap.
+To fix that properly, create a keystore once and store it as repository
+secrets:
+
+```sh
+keytool -genkeypair -v -keystore nexora.jks -keyalg RSA -keysize 4096 \
+  -validity 10000 -alias nexora
+
+base64 -w0 nexora.jks > nexora.jks.b64
+
+gh secret set ANDROID_KEYSTORE_BASE64 < nexora.jks.b64
+gh secret set ANDROID_KEYSTORE_PASSWORD
+gh secret set ANDROID_KEY_ALIAS
+gh secret set ANDROID_KEY_PASSWORD
+```
+
+Then **back the keystore up somewhere you will still have in five years, and
+delete the base64 file.** Losing it means never being able to ship an update
+that upgrades an existing install — there is no recovery, not even for you.
+Never commit it; `.gitignore` refuses `*.jks` and `*.keystore` as a safety net.
+
+### Icons
+
+Generated, like the desktop ones:
+
+```sh
+powershell -ExecutionPolicy Bypass -File mobile/make-android-icons.ps1
+```
+
+Writes every mipmap density, the adaptive-icon foreground, and the splash
+screens from the same geometry as the web favicon. Edit the script, not the
+PNGs.
+
+### What the phone build is, and isn't
+
+It is the same four residents, the same routing, the same Urdu/English voice.
+It is **not** a way to control your PC: no files, no apps, no shell, no
+internet. The personas say so directly rather than offering and failing, and
+so does the download sheet, because a download that does a third of what you
+expected is worse than one you skipped.
+
+The form that would close that gap is **pairing**: the phone talks to the
+desktop app over your own network, so you can queue work while away from the
+desk. That is a real project rather than a wrapper — a listener in the main
+process, device pairing, an authenticated transport, and a careful answer to
+"what happens when someone else on the café Wi-Fi finds the port". Done badly
+it hands an attacker the same full-machine access the desktop build has, which
+is why it is not started rather than half-started.
+
+### iOS
+
+Capacitor supports it and the web layer would work unchanged, but building and
+signing an IPA needs a Mac and a paid Apple Developer account. The macOS
+trick — borrow a CI runner — does not extend here, because distribution
+outside TestFlight needs the paid membership regardless of where it compiles.

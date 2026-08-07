@@ -130,16 +130,93 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
-  release:
-    name: Publish release
-    needs: build
+  android:
+    name: Android
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    # `always()` so a green Windows build still gets published when macOS
-    # fails — one platform's problem shouldn't hold the other's release.
+    defaults:
+      run:
+        working-directory: mobile
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.BUILD_REF }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+
+      # The ubuntu runner ships the Android SDK and a JDK already, which is
+      # the only reason an APK can be built here at all — there is no Android
+      # toolchain on the machine this project is developed on.
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - uses: android-actions/setup-android@v3
+
+      - run: npm ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      # Builds the web layer and copies it into the Android project.
+      - name: Sync
+        run: npm run sync
+
+      # Signed with a real key when the secrets are set, and with the debug
+      # key otherwise — Android will not install an unsigned APK, so the
+      # fallback is what makes a fork's build usable at all.
+      - name: Build APK
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" ]; then
+            echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$RUNNER_TEMP/nexora.jks"
+            export ANDROID_KEYSTORE_PATH="$RUNNER_TEMP/nexora.jks"
+            echo "Signing with the release keystore."
+          else
+            echo "::warning::No release keystore configured — signing with the debug key. Upgrades in place will not work. See RELEASING.md."
+          fi
+          cd android
+          chmod +x ./gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Name the artifact after the version
+        run: |
+          version=$(node -p "require('./package.json').version")
+          mkdir -p out
+          cp android/app/build/outputs/apk/release/app-release.apk "out/Nexora-${version}.apk"
+          cd out && sha256sum *.apk | tee SHA256SUMS-Android.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nexora-Android
+          path: |
+            mobile/out/*.apk
+            mobile/out/SHA256SUMS-Android.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish release
+    needs: [build, android]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # `always()` so a green Windows build still gets published when macOS or
+    # Android fails — one platform's problem shouldn't hold up the others.
     if: |
       always() &&
-      contains(needs.build.result, 'success') &&
+      (contains(needs.build.result, 'success') || needs.android.result == 'success') &&
       (startsWith(github.ref, 'refs/tags/v') || inputs.publish)
     steps:
       - uses: actions/download-artifact@v4
@@ -162,6 +239,7 @@ jobs:
           files: |
             artifacts/*.exe
             artifacts/*.dmg
+            artifacts/*.apk
             artifacts/SHA256SUMS.txt
           draft: true
           generate_release_notes: true
@@ -179,6 +257,10 @@ jobs:
             ```sh
             xattr -cr /Applications/Nexora.app
             ```
+
+            **Android** — download the `.apk`, then allow installs from your
+            browser when Android asks. The phone build is conversation and
+            voice only: it cannot reach your files or your PC.
 
             Verify your download against `SHA256SUMS.txt`.
 

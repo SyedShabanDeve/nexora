@@ -166,7 +166,7 @@ export const OFFER = {
     "Gemini's free tier and local Ollama both cost nothing",
     "Every Gen 1 update included",
     "Files and history stay on your machine",
-    "Windows 10 & 11 · macOS 12+",
+    "Windows 10 & 11 · macOS 12+ · Android",
   ],
   bestFor: ["Solo builders", "Sci-fi lovers", "Power users"],
   cta: "Download free",
@@ -179,15 +179,19 @@ export const OFFER = {
 export const FAQ = [
   {
     q: "What exactly is Nexora?",
-    a: "A desktop application for Windows and macOS that replaces the flat, silent computer experience with a living one. You get a voice assistant that holds real conversation, a visual system core that shows what the AI is thinking, and four resident agents that carry out multi-step work on your actual machine.",
+    a: "A desktop application for Windows and macOS that replaces the flat, silent computer experience with a living one. You get a voice assistant that holds real conversation, a visual system core that shows what the AI is thinking, and four resident agents that carry out multi-step work on your actual machine. There is an Android build too, though it is conversation and voice only — see below."
   },
   {
     q: "What can it actually do on my PC?",
     a: "Read any file or folder on the machine, search across them, write and edit files, rename and move things in bulk, create and delete folders, open apps and documents, and run shell commands. It remembers all of it between sessions. Everything that changes your machine shows you exactly what it wants to do and waits for you to say yes. You watch it happen on screen — nothing is a black box.",
   },
   {
+    q: "Is there a phone app?",
+    a: "Yes, for Android, and it is free like everything else. Be clear about what it is though: the same four agents, the same voice in English or Urdu, but conversation only. It cannot reach your files, your apps, or your PC — a phone has none of the things that make the desktop version useful. Use it to think out loud, get something explained, or have Vera remember what you told her. Controlling your computer from your phone is a separate piece of work and is not built yet.",
+  },
+  {
     q: "What can't it do yet?",
-    a: "It has no web access — it reads what's on your disk, not what's on the internet. It can't schedule jobs to run later, control other windows, or click around inside apps. And it isn't code-signed yet, so Windows and macOS both warn you the first time you run it. Those are the honest gaps; everything on this page it does today.",
+    a: "It has no web access — it reads what's on your disk, not what's on the internet. It can't schedule jobs to run later, control other windows, or click around inside apps. The Android build can't reach your PC. And nothing is code-signed yet, so Windows and macOS both warn you the first time you run it. Those are the honest gaps; everything else on this page it does today.",
   },
   {
     q: "What does it cost?",
@@ -211,7 +215,7 @@ export const FAQ = [
   },
   {
     q: "What are the system requirements?",
-    a: "Windows 10 (build 19045+), Windows 11, or macOS 12+, a 64-bit CPU, 8 GB RAM minimum with 16 GB recommended, 500 MB of disk space, and an internet connection for cloud providers — Ollama needs none. A dedicated GPU is optional and only helps if you run models locally.",
+    a: "For the desktop app: Windows 10 (build 19045+), Windows 11, or macOS 12+, a 64-bit CPU, 8 GB RAM minimum with 16 GB recommended, and 500 MB of disk space. The Android build needs Android 6 or newer and about 8 MB. An internet connection is needed for cloud providers — Ollama needs none.",
   },
   {
     q: "What support is there?",

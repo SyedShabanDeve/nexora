@@ -7,6 +7,18 @@ desktop/out/
 desktop/release/
 *.tsbuildinfo
 
+# The Android project itself is committed so CI can build an APK without an
+# SDK on this machine. Everything generated inside it is covered by
+# mobile/android/.gitignore, which Capacitor ships; only these are extra.
+mobile/out/
+*.apk
+*.aab
+
+# Signing material. Capacitor's template leaves these commented out; a signing
+# key in the history is not something you can take back.
+*.jks
+*.keystore
+
 # Built installers are ~98 MB each — over GitHub's 100 MB file limit, and they
 # would bloat the repo permanently since git keeps every version forever.
 # Ship them as GitHub Release assets instead (see DEPLOY.md).

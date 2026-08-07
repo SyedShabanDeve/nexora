@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, m } from "motion/react";
-import { Apple, Download, ExternalLink, Monitor, X } from "lucide-react";
+import { Apple, Download, ExternalLink, Monitor, Smartphone, X } from "lucide-react";
 import {
+  ANDROID_BUILDS,
   CHECKSUMS_URL,
   INSTALL_STEPS,
   MAC_BUILDS,
@@ -88,14 +89,21 @@ export default function DownloadModal() {
   }, [open]);
 
   // Lead with whatever the visitor is most likely running.
-  const onMac = useMemo(() => detectPlatform() === "mac", []);
-  const primary = onMac ? MAC_BUILDS[0] : PRIMARY_BUILD;
-  const rest = onMac
-    ? [...MAC_BUILDS.slice(1), ...WINDOWS_BUILDS]
-    : [...WINDOWS_BUILDS.slice(1), ...MAC_BUILDS];
+  const platform = useMemo(() => detectPlatform(), []);
+  const primary =
+    platform === "mac"
+      ? MAC_BUILDS[0]
+      : platform === "android"
+        ? ANDROID_BUILDS[0]
+        : PRIMARY_BUILD;
+
+  const rest = [...WINDOWS_BUILDS, ...MAC_BUILDS, ...ANDROID_BUILDS].filter(
+    (b) => b.id !== primary.id,
+  );
 
   const otherWindows = rest.filter((b) => b.id.startsWith("win"));
   const otherMac = rest.filter((b) => b.id.startsWith("mac"));
+  const otherAndroid = rest.filter((b) => b.id.startsWith("android"));
 
   return (
     <AnimatePresence>
@@ -174,6 +182,13 @@ export default function DownloadModal() {
                       title="macOS"
                       icon={<Apple className="h-3 w-3" />}
                       builds={otherMac}
+                    />
+                  )}
+                  {otherAndroid.length > 0 && (
+                    <PlatformGroup
+                      title="Android"
+                      icon={<Smartphone className="h-3 w-3" />}
+                      builds={otherAndroid}
                     />
                   )}
                 </div>

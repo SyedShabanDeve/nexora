@@ -9,7 +9,8 @@ use.** See [What isn't done](#what-isnt-done) before relying on it.
 
 ```
 ├── src/            marketing site — React 19, Vite, Tailwind v4, R3F
-└── desktop/        the app — Electron, React, three model providers
+├── desktop/        the app — Electron, React, three model providers
+└── mobile/         Android — Capacitor, same crew, conversation only
 ```
 
 ---
@@ -53,6 +54,9 @@ npm install && npm run dev
 
 # desktop app
 cd desktop && npm install && npm run dev
+
+# android app, in a browser
+cd mobile && npm install && npm run dev
 ```
 
 On first launch the app asks for a provider key and a starting folder. Keys are
@@ -141,9 +145,16 @@ Being straight about this rather than shipping a list of checkmarks:
 - **Local models are weak at tool use.** Ollama works but small models
   frequently write tool calls as prose; the adapter recovers from that, but
   cloud providers are markedly more reliable.
-- **No mobile app, and there won't be a standalone one.** The whole product is
-  control of the computer in front of you; an app that can't reach your PC has
-  nothing to do. See [RELEASING.md](RELEASING.md#about-mobile).
+- **The Android app is conversation only.** Same four agents, same voice, but
+  it cannot reach your files, your apps or your PC — a phone has none of the
+  things that make the desktop version useful. It is honest about that: the
+  personas are written to refuse rather than pretend.
+- **Phone-to-PC pairing is not built.** The obviously useful next step, and
+  deliberately not started, because it needs a network listener, device
+  pairing and an authenticated transport. Done badly it would hand anyone on
+  the same Wi-Fi the full-machine access the desktop build has.
+- **No iOS build.** Capacitor supports it; building and signing an IPA needs a
+  Mac and a paid Apple Developer account.
 
 ---
 

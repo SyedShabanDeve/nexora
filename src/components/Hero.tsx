@@ -1,6 +1,6 @@
 import { Suspense, lazy, useEffect, useState } from "react";
 import { m } from "motion/react";
-import { ArrowRight, Download, Apple, Monitor } from "lucide-react";
+import { ArrowRight, Download, Apple, Monitor, Smartphone } from "lucide-react";
 import Button from "@/components/ui/Button";
 import Magnetic from "@/components/ui/Magnetic";
 import HeroFloaters from "@/components/HeroFloaters";
@@ -149,6 +149,12 @@ export default function Hero() {
           <Chip className="normal-case">
             <Apple className="h-3.5 w-3.5 text-ice-400" />
             <span className="tracking-normal">macOS 12+</span>
+          </Chip>
+          {/* Dimmer than the others on purpose: the phone build talks, but it
+              can't touch a machine, and the chip shouldn't imply parity. */}
+          <Chip className="normal-case opacity-75">
+            <Smartphone className="h-3.5 w-3.5 text-ice-400" />
+            <span className="tracking-normal">Android · voice only</span>
           </Chip>
         </m.div>
       </div>
